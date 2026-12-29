@@ -35,7 +35,7 @@ Each one ends with a commit and push. Open each in Claude Code in plan mode; M2 
 
 ### M1 — The page reads its words from a file ✅ 4 Oct 2026
 
-- `tools/pull-issue.py 010` copies `../promptwrought-site/issues/010-*.json` to `issue.json` beside `reel.html`, adding `date` (Tuesday of week `no`+30) and `issueLabel` ("Issue 010 · 29 Sept 2026").
+- `tools/pull-issue.py 010` copies `../promptwrought-site/issues/010-*.json` to `issue.json` beside `reel.html`, adding `date` (28 July 2026 plus one week per issue) and `issueLabel` ("Issue 010 · 29 Sept 2026").
 - `reel.html` replaces its hard-coded WORD / SUMMARY / META / LINK constants with a `fetch('issue.json')`, and waits for both the JSON and `document.fonts.ready` before the first `seek(0)`.
 - Preview with `npm run preview` (a local server — fetch refuses `file://`, same lesson as the site).
 - Run it for issue 009 too. If verifidget's definition wraps differently and the layout survives, M1 is done.
