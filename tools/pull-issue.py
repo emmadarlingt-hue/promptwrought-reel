@@ -19,7 +19,7 @@ import argparse
 import json
 import os
 import sys
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -28,13 +28,11 @@ ISSUES = REEL.parent / "promptwrought-site" / "issues"
 OUT = REEL / "issue.json"
 
 # ── the calendar, copied from promptwrought-site/tools/build-lexicon.py ───
-# Issue 1 is ISO week 31 and every issue goes out on the Tuesday of its
-# week, at 13:31 London time. The site keeps this rule in Python too, so if
-# the volume changes, change it there and here side by side.
-VOLUME_YEAR = 2026
-FIRST_ISSUE_WEEK = 31
-TOTAL_WEEKS = 52
-TUESDAY = 2  # in ISO numbering Monday is 1
+# Issue 1 went out on this Tuesday and one follows every week, at 13:31
+# London time, so the number alone gives the date and no year end needs
+# handling. The site keeps this rule in Python too, so if the slot moves,
+# change it there and here side by side.
+FIRST_RELEASE = date(2026, 7, 28)
 PUBLISH_ZONE = ZoneInfo("Europe/London")
 PUBLISH_TIME = time(13, 31)
 
@@ -47,14 +45,14 @@ MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "June",
 REQUIRED = ("word", "definition", "issueUrl")
 
 
-def release_date(week):
-    """The Tuesday of that ISO week."""
-    return date.fromisocalendar(VOLUME_YEAR, week, TUESDAY)
+def release_date(number):
+    """The Tuesday that issue goes out: one week on from the last."""
+    return FIRST_RELEASE + timedelta(weeks=number - 1)
 
 
-def release_moment(week):
+def release_moment(number):
     """The moment the issue reaches subscribers — date *and* time."""
-    return datetime.combine(release_date(week), PUBLISH_TIME, tzinfo=PUBLISH_ZONE)
+    return datetime.combine(release_date(number), PUBLISH_TIME, tzinfo=PUBLISH_ZONE)
 
 
 def card_date(day):
@@ -80,13 +78,8 @@ def main(argv):
         parser.error(f"{args.number!r} is not an issue number, e.g. 010")
     number = int(args.number)
 
-    week = number + FIRST_ISSUE_WEEK - 1
-    if not FIRST_ISSUE_WEEK <= week <= TOTAL_WEEKS:
-        sys.exit(
-            f"issue {number:03d} lands on week {week}, outside the "
-            f"{VOLUME_YEAR} volume (weeks {FIRST_ISSUE_WEEK}–{TOTAL_WEEKS}). "
-            f"A second year needs its own VOLUME_YEAR."
-        )
+    if number < 1:
+        parser.error("issues are numbered from 001")
 
     source = find_issue(number)
     issue = json.loads(source.read_text(encoding="utf-8"))
@@ -95,11 +88,11 @@ def main(argv):
     if missing:
         sys.exit(f"{source.name} is not finished: no {', '.join(missing)}")
 
-    released = release_date(week)
+    released = release_date(number)
     issue["date"] = card_date(released)
     issue["issueLabel"] = f"Issue {number:03d} · {issue['date']}"
 
-    moment = release_moment(week)
+    moment = release_moment(number)
     if datetime.now(PUBLISH_ZONE) < moment:
         print(
             f"  warning: issue {number:03d} goes out "
